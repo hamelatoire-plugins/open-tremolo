@@ -1,0 +1,140 @@
+# Open Tremolo
+
+A stereo tremolo and auto-pan in VST3 and CLAP formats (plus Audio Unit on macOS), written in
+Rust with [nice-plug](https://codeberg.org/RustAudio/nice-plug) and egui: an LFO that moves the
+level up and down or the sound from side to side, free or locked to your song's tempo, with a
+harmonic mode that moves the lows and the highs in opposite directions.
+
+<img src="docs/screenshots/plugin.png" alt="Open Tremolo in tremolo mode with the harmonic mode on: one cycle of a smoothed square LFO drawn as the gain of the low band in orange and the high band in blue, with dots for the left channel and rings for the right, live gain bars for each channel and band, input and output meters, and the LFO, modulation and output controls" width="760">
+
+- **Two modes**: **Tremolo** (the level goes up and down) and **Auto-pan** (the sound moves
+  between the left and the right; on a mono track it works as a tremolo).
+- **Six shapes**: sine, triangle, square, saw up, saw down and random (a new level every cycle).
+- **Smooth** rounds off the jumps of the square, the saws and the random steps: at 100% the
+  square becomes a sine and the random shape glides all cycle.
+- **Rate** from 0.05 to 30 Hz, or **synced** to the host's tempo from 8 bars to 1/32
+  (straight, dotted or triplet). Synced, the LFO follows the song position, so it pulses the
+  same way, random levels included, on every playback.
+- **Depth**: how far the level (or the pan) moves. At 0% the sound passes through bit for bit.
+- **Stereo phase**: how far ahead the right channel's LFO runs of the left's, up to 180°, where
+  the tremolo bounces from side to side.
+- **Harmonic** mode: splits the sound at the **Crossover** (150 Hz to 5 kHz) and moves the lows
+  and the highs in opposite directions, for a tremolo that sweeps the tone as much as the level.
+- **Output** gain.
+- The **LFO's shape** drawn as what it does to the sound (the gain, or the pan position) with
+  where each channel is in it, the **gain** of each channel and band right now, and **input and
+  output meters**.
+- Mono or stereo, click-free, with no latency. Drag the corner to resize the window. Drag a
+  knob up or down to turn it, hold Shift for fine steps, and double-click to reset it.
+
+## How it works
+
+The LFO in [`src/lfo.rs`](src/lfo.rs) counts cycles: the fraction is the phase, and the whole
+number picks the random shape's value, so the random levels repeat with the song and the editor
+draws exactly what plays. [`src/tremolo.rs`](src/tremolo.rs) turns the LFO's value into a gain
+for each channel (the tremolo never goes above unity, and the auto-pan keeps the side the sound
+moves towards at unity), slews every gain over 1.5 ms so even a hard square doesn't click, and
+in the harmonic mode splits each channel with a fourth-order Linkwitz-Riley crossover whose
+bands add back up flat. Nothing is delayed and nothing is allocated on the audio thread.
+
+Decisions behind the design, and the alternatives that were turned down, are recorded in
+[`docs/adr/`](docs/adr). Check there before changing how something works. An ADR marked
+`proposed` isn't built on `main` yet.
+
+## Building
+
+```sh
+cargo xtask bundle tremolo --release
+```
+
+This writes `target/bundled/OpenTremolo.vst3` and `OpenTremolo.clap`. On Windows, copy them to
+`C:\Program Files\Common Files\VST3` and `C:\Program Files\Common Files\CLAP`, or use the
+installer below.
+
+Every push to `main` and every pull request is built for Windows, Linux and macOS (universal:
+Apple Silicon and Intel) by `.github/workflows/build.yml`. The bundles are attached to each run
+as artifacts. A pull request that only changes the website or documentation (`site/`, `docs/`,
+`.claude/`, `.github/workflows/pages.yml` or any `.md` file) skips the build steps, so its
+required checks pass at once.
+
+The macOS build also has `OpenTremolo.component`, an Audio Unit for Logic, GarageBand and other
+hosts that only load Audio Units. It's the CLAP wrapped with
+[clap-wrapper](https://github.com/free-audio/clap-wrapper), with the CLAP inside it, so it works
+on its own. To build it on a Mac, run `./au/build.sh` after
+`cargo xtask bundle-universal tremolo --release`. CI checks it with Apple's `auval`.
+
+The macOS builds aren't signed, so macOS blocks them at first. After copying them to
+`~/Library/Audio/Plug-Ins/VST3`, `~/Library/Audio/Plug-Ins/CLAP` and
+`~/Library/Audio/Plug-Ins/Components`, clear the quarantine flag with
+`xattr -dr com.apple.quarantine` on each bundle.
+
+There's also a standalone app:
+
+```sh
+cargo run --release --bin tremolo-standalone -- --input-device ""
+```
+
+An empty `--input-device` lists the available inputs. Pass one of the names to process it. If
+WASAPI complains about the buffer size, pass `--sample-rate` and `--period-size` to match the
+interface, such as `--sample-rate 44100 --period-size 1024`. The standalone has no transport,
+so a synced LFO runs at 120 BPM.
+
+### Installing on Windows with the wizard
+
+Download `open-tremolo-<version>-windows-setup.exe` from the
+[latest release](https://github.com/hamelatoire-plugins/open-tremolo/releases/latest) and run
+it. It asks for administrator rights, then has a checkbox for each format: VST3 goes to
+`C:\Program Files\Common Files\VST3` and CLAP to `C:\Program Files\Common Files\CLAP`. Run it
+again to update. The installer isn't signed, so SmartScreen may warn about it. Choose
+"More info", then "Run anyway".
+
+To build the installer yourself, install [Inno Setup](https://jrsoftware.org/isinfo.php) 6,
+bundle the plugin, then run `installer/windows/build.ps1`:
+
+```powershell
+cargo xtask bundle tremolo --release
+./installer/windows/build.ps1
+```
+
+It writes the installer to `target/installer/`.
+
+## Tests
+
+```sh
+cargo test --lib
+```
+
+The tests check that depth 0 passes the input through bit for bit in both modes and with every
+shape, that a full-depth tremolo swings from silence to unity and never above, that stereo
+phase moves the right channel (and that at 0° random is identical on both sides), the
+auto-pan's hard left, centre and hard right, that the auto-pan works as a tremolo in mono, that
+the crossover's bands add back up flat from 50 Hz to 12 kHz, that the harmonic mode moves the
+lows and the highs in opposite directions, that switching the harmonic mode, a hard square edge
+and a change of mode don't click, the shapes' landmarks and range, that a fully smoothed square
+is a sine and smoothing removes every jump, the random values, the synced rates (dotted and
+triplet) and the position locked to the song, that nothing produces NaNs or denormals from NaN
+and infinite input, that there's no latency, and that processing never allocates.
+
+## Releases
+
+To publish a [release](https://github.com/hamelatoire-plugins/open-tremolo/releases), add a
+label to the pull request before merging it:
+
+| Label           | Example         |
+| --------------- | --------------- |
+| `release:patch` | 0.1.4 → 0.1.5   |
+| `release:minor` | 0.1.4 → 0.2.0   |
+| `release:major` | 0.1.4 → 1.0.0   |
+
+A merge without one of these labels publishes nothing. The release has the VST3 and CLAP
+bundles for Windows, Linux and macOS attached, the Audio Unit in the macOS zip, and the Windows
+installer. To publish a specific version, push a tag such as `v0.2.0`. See
+[ADR 0008](docs/adr/0008-release-label-on-the-pull-request.md).
+
+After a release, run `/update-website` in Claude Code. The skill in
+`.claude/skills/update-website/` compares the site in `site/` with what the release contains,
+then opens a pull request for whatever is out of date.
+
+## Licence
+
+GPL-3.0-or-later; see `COPYING`.
