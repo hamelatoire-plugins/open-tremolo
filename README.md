@@ -21,6 +21,10 @@ harmonic mode that moves the lows and the highs in opposite directions.
 - **Harmonic** mode: splits the sound at the **Crossover** (150 Hz to 5 kHz) and moves the lows
   and the highs in opposite directions, for a tremolo that sweeps the tone as much as the level.
 - **Output** gain.
+- **Factory presets**: Gentle Sway, Valve Throb, Harmonic Shimmer, Stereo Bounce, Eighth Chop,
+  Sixteenth Stutter, Dotted Gate, Quarter Pump, Triplet Swing, Random Flicker, Slow Drift Pan
+  and Ping-Pong Pan, free-running and tempo-synced. They set everything but the output, and the
+  menu shows a preset's name until a knob moves.
 - The **LFO's shape** drawn as what it does to the sound (the gain, or the pan position) with
   where each channel is in it, the **gain** of each channel and band right now, and **input and
   output meters**.
@@ -113,7 +117,8 @@ lows and the highs in opposite directions, that switching the harmonic mode, a h
 and a change of mode don't click, the shapes' landmarks and range, that a fully smoothed square
 is a sine and smoothing removes every jump, the random values, the synced rates (dotted and
 triplet) and the position locked to the song, that nothing produces NaNs or denormals from NaN
-and infinite input, that there's no latency, and that processing never allocates.
+and infinite input, that there's no latency, that every preset names real parameters in range,
+sets them and is recognised once applied, and that processing never allocates.
 
 ## Releases
 

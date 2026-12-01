@@ -16,6 +16,7 @@ Check changes to the editor in a host or the standalone, since the tests only co
 
 - `src/lfo.rs`: the shapes and Smooth, the random values hashed from the cycle number, the synced note lengths, and the position locked to the song (ADR 0004).
 - `src/tremolo.rs`: the engine: the tremolo and pan laws (ADR 0003), the Linkwitz-Riley crossover for the harmonic mode (ADR 0005), and the gain slew and harmonic crossfade (ADR 0006).
+- `src/presets.rs`: the factory presets, applied by the editor through the host (ADR 0011). Choices are stored by index, so don't reorder enum variants.
 - `src/lib.rs`: parameters, the host transport and what the editor reads. `src/editor.rs`: the window.
 
 ## Rules the code depends on
