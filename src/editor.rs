@@ -1,4 +1,5 @@
 use crate::lfo::{shape_value, Shape};
+use crate::presets::{current, PRESETS};
 use crate::tremolo::tremolo_gain;
 use crate::{ModeParam, Shared, ShapeParam, TremoloParams, FLOOR_DB};
 use egui::{self, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Shape as Path, Stroke, Vec2};
@@ -116,7 +117,7 @@ impl NiceEguiApp for TremoloEditor {
             .min_size(Vec2::new(MIN_SIZE.width, MIN_SIZE.height))
             .show(ui, |ui| {
                 egui::Frame::default().inner_margin(10.0).show(ui, |ui| {
-                    top_bar(ui, setter, params, shared);
+                    top_bar(ui, gui, setter, params, shared);
                     ui.add_space(6.0);
 
                     let full = ui.available_rect_before_wrap();
@@ -155,7 +156,7 @@ fn panning(params: &TremoloParams, shared: &Shared) -> bool {
     params.mode.value() == ModeParam::Pan && stereo(shared)
 }
 
-fn top_bar(ui: &mut egui::Ui, setter: &ParamSetter, params: &TremoloParams, shared: &Shared) {
+fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &TremoloParams, shared: &Shared) {
     ui.horizontal(|ui| {
         ui.label(RichText::new("OPEN TREMOLO").size(17.0).strong().color(Color32::from_gray(225)));
         ui.add_space(20.0);
@@ -182,6 +183,20 @@ fn top_bar(ui: &mut egui::Ui, setter: &ParamSetter, params: &TremoloParams, shar
         {
             set(setter, &params.harmonic, !harmonic);
         }
+        ui.add_space(20.0);
+        ui.label(RichText::new("PRESET").color(LABEL));
+        let selected = current(params);
+        egui::ComboBox::from_id_salt("preset")
+            .width(160.0)
+            .selected_text(selected.map_or("Custom", |p| p.name))
+            .show_ui(ui, |ui| {
+                for preset in &PRESETS {
+                    let is = selected.is_some_and(|p| p.name == preset.name);
+                    if ui.selectable_label(is, preset.name).on_hover_text(preset.description).clicked() {
+                        preset.apply(params, gui);
+                    }
+                }
+            });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let tempo = shared.tempo.load(Ordering::Relaxed);
             let playing = shared.playing.load(Ordering::Relaxed);

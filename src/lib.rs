@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 mod editor;
 pub mod lfo;
+pub mod presets;
 pub mod tremolo;
 
 use lfo::{Division, Rate, Shape};
