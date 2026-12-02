@@ -20,3 +20,4 @@ This follows the other plugins in the family (open-lofi's ADR on factory presets
 - Adding a preset is a new entry in `PRESETS`. Tests check that every value names a real parameter and fits its range, that applying a preset sets the parameters and keeps Output, and that an applied preset is recognised until a knob moves.
 - Choices are stored by index, so the enum variants' order in `src/lib.rs` is part of the presets. Add new shapes or note lengths without reordering the old ones (they're also saved by sessions).
 - The presets only use generic names. Don't name them after products or brands.
+- The same menu also lists the user's own presets, saved as files (ADR 0014). They sit below the factory presets and don't change how these are applied.

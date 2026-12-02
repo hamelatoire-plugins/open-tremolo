@@ -34,6 +34,10 @@ The simple view, with the harmonic mode on in the advanced view and the simple o
   Sixteenth Stutter, Dotted Gate, Quarter Pump, Triplet Swing, Random Flicker, Slow Drift Pan
   and Ping-Pong Pan, free-running and tempo-synced. They set everything but the output, and the
   menu shows a preset's name until a knob moves.
+- **User presets**: save the current settings under a name, load them from the same menu, and delete
+  them. Each one is a JSON file in `Documents\Hamelatoire\Open Tremolo\Presets` (on macOS,
+  `~/Library/Audio/Presets/Hamelatoire/Open Tremolo/Presets`); the menu's Folder button opens it. Output
+  is left alone when loading, as for the factory presets. See [ADR 0014](docs/adr/0014-user-presets.md).
 - The **LFO's shape** drawn as what it does to the sound (the gain, or the pan position) with
   where each channel is in it, the **gain** of each channel and band right now, and **input and
   output meters**.
@@ -157,7 +161,7 @@ and a change of mode don't click, the shapes' landmarks and range, that a fully 
 is a sine and smoothing removes every jump, the random values, the synced rates (dotted and
 triplet) and the position locked to the song, that nothing produces NaNs or denormals from NaN
 and infinite input, that there's no latency, that every preset names real parameters in range,
-sets them and is recognised once applied, that the simple view names the advanced controls that are changed, that the view is saved with the session, and that processing never allocates.
+sets them and is recognised once applied, that user presets save, load and delete as JSON files and skip bad ones, that the simple view names the advanced controls that are changed, that the view is saved with the session, and that processing never allocates.
 
 ## Releases
 

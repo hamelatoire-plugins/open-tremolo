@@ -1,12 +1,13 @@
 use nice_plug::prelude::*;
 use nice_plug_egui::EguiEditorState;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 mod editor;
 pub mod lfo;
 pub mod presets;
 pub mod tremolo;
+pub mod user_presets;
 
 use lfo::{Division, Rate, Shape};
 use tremolo::{BlockSettings, Mode, SampleSettings, Tremolo, MAX_CHANNELS, MAX_CROSSOVER_HZ, MIN_CROSSOVER_HZ};
@@ -215,6 +216,10 @@ pub struct TremoloParams {
     /// the session but not a parameter: it changes nothing in the sound.
     #[persist = "advanced_view"]
     pub advanced_view: Arc<AtomicBool>,
+    /// The name of the user preset last loaded or saved, or empty (ADR 0014). Saved with the
+    /// project but not a parameter: it changes nothing in the sound.
+    #[persist = "user-preset"]
+    pub user_preset: Arc<RwLock<String>>,
     #[id = "mode"]
     pub mode: EnumParam<ModeParam>,
     #[id = "shape"]
@@ -271,6 +276,7 @@ impl Default for TremoloParams {
     fn default() -> Self {
         Self {
             advanced_view: Arc::new(AtomicBool::new(false)),
+            user_preset: Arc::new(RwLock::new(String::new())),
             mode: EnumParam::new("Mode", ModeParam::Tremolo),
             shape: EnumParam::new("Shape", ShapeParam::Sine),
             sync: BoolParam::new("Sync", false),
