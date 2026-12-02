@@ -26,6 +26,8 @@ const ACCENT: Color32 = Color32::from_rgb(235, 170, 80);
 const HIGH: Color32 = Color32::from_rgb(120, 175, 245);
 const LEVEL: Color32 = Color32::from_rgb(90, 200, 130);
 const HOT: Color32 = Color32::from_rgb(235, 80, 70);
+/// The simple view's warning about the controls it hides.
+const WARNING: Color32 = Color32::from_rgb(240, 130, 70);
 const DIM: Color32 = Color32::from_gray(80);
 
 const WINDOW_SIZE: LogicalSize<f32> = LogicalSize::new(980.0, 600.0);
@@ -160,6 +162,20 @@ fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &T
     ui.horizontal(|ui| {
         ui.label(RichText::new("OPEN TREMOLO").size(17.0).strong().color(Color32::from_gray(225)));
         ui.add_space(20.0);
+        let advanced = params.advanced_view.load(Ordering::Relaxed);
+        for (value, text, hover) in [
+            (false, "SIMPLE", "The main controls only. The hidden ones keep working as set"),
+            (true, "ADVANCED", "Every control: smoothing, stereo phase, the harmonic mode and its crossover"),
+        ] {
+            if ui
+                .add_sized([84.0, 22.0], egui::Button::selectable(advanced == value, text).wrap_mode(egui::TextWrapMode::Extend))
+                .on_hover_text(hover)
+                .clicked()
+            {
+                params.advanced_view.store(value, Ordering::Relaxed);
+            }
+        }
+        ui.add_space(12.0);
         let mode = params.mode.value();
         for (m, text, hover) in [
             (ModeParam::Tremolo, "TREMOLO", "The level goes up and down"),
@@ -174,14 +190,16 @@ fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &T
                 set(setter, &params.mode, m);
             }
         }
-        ui.add_space(12.0);
-        let harmonic = params.harmonic.value();
-        if ui
-            .add_sized([92.0, 22.0], egui::Button::selectable(harmonic, "HARMONIC").wrap_mode(egui::TextWrapMode::Extend))
-            .on_hover_text("Split the sound at the crossover: the lows and the highs move in opposite directions")
-            .clicked()
-        {
-            set(setter, &params.harmonic, !harmonic);
+        if advanced {
+            ui.add_space(12.0);
+            let harmonic = params.harmonic.value();
+            if ui
+                .add_sized([92.0, 22.0], egui::Button::selectable(harmonic, "HARMONIC").wrap_mode(egui::TextWrapMode::Extend))
+                .on_hover_text("Split the sound at the crossover: the lows and the highs move in opposite directions")
+                .clicked()
+            {
+                set(setter, &params.harmonic, !harmonic);
+            }
         }
         ui.add_space(20.0);
         ui.label(RichText::new("PRESET").color(LABEL));
@@ -343,6 +361,7 @@ fn level_meters(ui: &mut egui::Ui, rect: Rect, meters: &Meters, shared: &Shared)
 
 /// The three sections of controls along the bottom.
 fn controls(ui: &mut egui::Ui, setter: &ParamSetter, rect: Rect, params: &TremoloParams, shared: &Shared) {
+    let advanced = params.advanced_view.load(Ordering::Relaxed);
     let gap = 10.0;
     let cell = (rect.width() - 2.0 * gap) / 11.0;
     let mut left = rect.left();
@@ -408,15 +427,35 @@ fn controls(ui: &mut egui::Ui, setter: &ParamSetter, rect: Rect, params: &Tremol
             set(setter, &params.sync, true);
         }
     }
-    let smooths = params.shape.value().shape().uses_smoothing();
-    knob(ui, setter, &params.smooth, "SMOOTH", "Rounds off the jumps of the square, the saws and the random steps. 100% turns the square into a sine", smooths, 0.0, knob_area(lfo_rect, 4.8));
+    if advanced {
+        let smooths = params.shape.value().shape().uses_smoothing();
+        knob(ui, setter, &params.smooth, "SMOOTH", "Rounds off the jumps of the square, the saws and the random steps. 100% turns the square into a sine", smooths, 0.0, knob_area(lfo_rect, 4.8));
+    }
 
     knob(ui, setter, &params.depth, "DEPTH", "How far the level (or the pan) moves. 0% leaves the sound untouched", true, 0.0, knob_area(mod_rect, 0.0));
-    knob(ui, setter, &params.stereo_phase, "STEREO", "How far ahead the right channel's LFO runs of the left's. 180° makes the tremolo bounce between the sides", stereo && !pan, 0.0, knob_area(mod_rect, 1.0));
-    knob(ui, setter, &params.crossover, "CROSSOVER", "Where the harmonic mode splits the lows from the highs", params.harmonic.value(), 0.0, knob_area(mod_rect, 2.0));
+    if advanced {
+        knob(ui, setter, &params.stereo_phase, "STEREO", "How far ahead the right channel's LFO runs of the left's. 180° makes the tremolo bounce between the sides", stereo && !pan, 0.0, knob_area(mod_rect, 1.0));
+        knob(ui, setter, &params.crossover, "CROSSOVER", "Where the harmonic mode splits the lows from the highs", params.harmonic.value(), 0.0, knob_area(mod_rect, 2.0));
+    } else {
+        simple_hidden_note(ui, params, Rect::from_min_max(Pos2::new(mod_rect.left() + cell, mod_rect.top() + 30.0), Pos2::new(mod_rect.right() - 12.0, mod_rect.bottom() - 10.0)));
+    }
 
     let zero = params.output.preview_normalized(0.0);
     knob(ui, setter, &params.output, "OUTPUT", "The level after the tremolo", true, zero, knob_area(out_rect, 0.5));
+}
+
+/// The simple view's warning about the advanced controls that are away from their defaults and
+/// shape the sound. Clicking it opens the advanced view (ADR 0013).
+fn simple_hidden_note(ui: &mut egui::Ui, params: &TremoloParams, rect: Rect) {
+    let hidden = params.hidden_changes();
+    if hidden.is_empty() {
+        return;
+    }
+    let text = format!("Also set in Advanced: {}", hidden.join(", "));
+    let label = egui::Label::new(RichText::new(text).size(11.0).color(WARNING)).wrap().sense(Sense::click());
+    if ui.put(rect, label).on_hover_text("These controls are hidden here but still shape the sound. Click to show them").clicked() {
+        params.advanced_view.store(true, Ordering::Relaxed);
+    }
 }
 
 fn shape_hover(shape: ShapeParam) -> &'static str {

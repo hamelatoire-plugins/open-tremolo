@@ -5,20 +5,29 @@ Rust with [nice-plug](https://codeberg.org/RustAudio/nice-plug) and egui: an LFO
 level up and down or the sound from side to side, free or locked to your song's tempo, with a
 harmonic mode that moves the lows and the highs in opposite directions.
 
-<img src="docs/screenshots/plugin.png" alt="Open Tremolo in tremolo mode with the harmonic mode on: one cycle of a smoothed square LFO drawn as the gain of the low band in orange and the high band in blue, with dots for the left channel and rings for the right, live gain bars for each channel and band, input and output meters, and the LFO, modulation and output controls" width="760">
+<img src="docs/screenshots/plugin.png" alt="Open Tremolo in its advanced view with the harmonic mode on: one cycle of a sine LFO drawn as the gain of the low band in orange and the high band in blue, with dots for the left channel and rings for the right, live gain bars for each channel and band, input and output meters, and the LFO, modulation and output controls" width="760">
 
+The simple view, with the harmonic mode on in the advanced view and the simple one warning about it:
+
+<img src="docs/screenshots/simple.png" alt="Open Tremolo in its simple view: the same LFO graph and meters, with the shape, rate and depth controls, and an orange line under the depth knob saying Also set in Advanced: Harmonic" width="760">
+
+- **Simple and advanced views**: SIMPLE (the default) shows the mode, the shapes, the rate with
+  its Hz or SYNC switch, the depth and the output. ADVANCED adds the harmonic mode, smoothing,
+  stereo phase and the crossover. The view only changes what's drawn: hidden controls keep their
+  values and keep shaping the sound. When one of them is set away from its default, the simple
+  view says so in orange ("Also set in Advanced: …"), and clicking that opens the advanced view.
 - **Two modes**: **Tremolo** (the level goes up and down) and **Auto-pan** (the sound moves
   between the left and the right; on a mono track it works as a tremolo).
 - **Six shapes**: sine, triangle, square, saw up, saw down and random (a new level every cycle).
-- **Smooth** rounds off the jumps of the square, the saws and the random steps: at 100% the
+- **Smooth** (advanced) rounds off the jumps of the square, the saws and the random steps: at 100% the
   square becomes a sine and the random shape glides all cycle.
 - **Rate** from 0.05 to 30 Hz, or **synced** to the host's tempo from 8 bars to 1/32
   (straight, dotted or triplet). Synced, the LFO follows the song position, so it pulses the
   same way, random levels included, on every playback.
 - **Depth**: how far the level (or the pan) moves. At 0% the sound passes through bit for bit.
-- **Stereo phase**: how far ahead the right channel's LFO runs of the left's, up to 180°, where
+- **Stereo phase** (advanced): how far ahead the right channel's LFO runs of the left's, up to 180°, where
   the tremolo bounces from side to side.
-- **Harmonic** mode: splits the sound at the **Crossover** (150 Hz to 5 kHz) and moves the lows
+- **Harmonic** mode (advanced): splits the sound at the **Crossover** (150 Hz to 5 kHz) and moves the lows
   and the highs in opposite directions, for a tremolo that sweeps the tone as much as the level.
 - **Output** gain.
 - **Factory presets**: Gentle Sway, Valve Throb, Harmonic Shimmer, Stereo Bounce, Eighth Chop,
@@ -148,7 +157,7 @@ and a change of mode don't click, the shapes' landmarks and range, that a fully 
 is a sine and smoothing removes every jump, the random values, the synced rates (dotted and
 triplet) and the position locked to the song, that nothing produces NaNs or denormals from NaN
 and infinite input, that there's no latency, that every preset names real parameters in range,
-sets them and is recognised once applied, and that processing never allocates.
+sets them and is recognised once applied, that the simple view names the advanced controls that are changed, that the view is saved with the session, and that processing never allocates.
 
 ## Releases
 
