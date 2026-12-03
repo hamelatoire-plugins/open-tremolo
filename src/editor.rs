@@ -1,7 +1,8 @@
 use crate::lfo::{shape_value, Shape};
-use crate::presets::{current, PRESETS};
+use crate::presets::{current, KEPT, PRESETS};
 use crate::tremolo::tremolo_gain;
-use crate::{ModeParam, Shared, ShapeParam, TremoloParams, FLOOR_DB};
+use crate::user_presets::{Factory, PresetMenu};
+use crate::{ModeParam, OpenTremolo, Shared, ShapeParam, TremoloParams, FLOOR_DB};
 use egui::{self, Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Shape as Path, Stroke, Vec2};
 use nice_plug::{context::gui::GuiContext, editor::dpi::LogicalSize, prelude::*};
 use nice_plug_egui::{
@@ -48,7 +49,13 @@ pub fn create(editor_state: Arc<EguiEditorState>, params: Arc<TremoloParams>, sh
         editor_state,
         RepaintNotifier::new(),
         EguiNiceSettings::new().with_resize_hint(ResizeHint::resizable().with_min_logical_size(MIN_SIZE)),
-        TremoloEditor { params, shared, gui: None, meters: Meters::default() },
+        TremoloEditor {
+            presets: PresetMenu::new(OpenTremolo::NAME, OpenTremolo::CLAP_ID, &KEPT, params.user_preset.clone()),
+            params,
+            shared,
+            gui: None,
+            meters: Meters::default(),
+        },
     )
 }
 
@@ -83,6 +90,8 @@ pub struct TremoloEditor {
     /// Only set while the window is open.
     gui: Option<GuiContext>,
     meters: Meters,
+    /// The preset menu, with the user presets (ADR 0014).
+    presets: PresetMenu,
 }
 
 impl NiceEguiApp for TremoloEditor {
@@ -98,6 +107,7 @@ impl NiceEguiApp for TremoloEditor {
         style.visuals.selection.bg_fill = ACCENT.gamma_multiply(0.55);
         ctx.set_global_style(style);
         self.gui = Some(gui);
+        self.presets.refresh();
         Ok(())
     }
 
@@ -113,13 +123,14 @@ impl NiceEguiApp for TremoloEditor {
         let (params, shared) = (&*self.params, &*self.shared);
         self.meters.update(shared);
         let meters = &self.meters;
+        let presets = &mut self.presets;
         ui.ctx().request_repaint();
 
         ResizableWindow::new("resize")
             .min_size(Vec2::new(MIN_SIZE.width, MIN_SIZE.height))
             .show(ui, |ui| {
                 egui::Frame::default().inner_margin(10.0).show(ui, |ui| {
-                    top_bar(ui, gui, setter, params, shared);
+                    top_bar(ui, gui, setter, params, shared, presets);
                     ui.add_space(6.0);
 
                     let full = ui.available_rect_before_wrap();
@@ -158,7 +169,14 @@ fn panning(params: &TremoloParams, shared: &Shared) -> bool {
     params.mode.value() == ModeParam::Pan && stereo(shared)
 }
 
-fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &TremoloParams, shared: &Shared) {
+fn top_bar(
+    ui: &mut egui::Ui,
+    gui: &GuiContext,
+    setter: &ParamSetter,
+    params: &TremoloParams,
+    shared: &Shared,
+    presets: &mut PresetMenu,
+) {
     ui.horizontal(|ui| {
         ui.label(RichText::new("OPEN TREMOLO").size(17.0).strong().color(Color32::from_gray(225)));
         ui.add_space(20.0);
@@ -203,18 +221,11 @@ fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &T
         }
         ui.add_space(20.0);
         ui.label(RichText::new("PRESET").color(LABEL));
-        let selected = current(params);
-        egui::ComboBox::from_id_salt("preset")
-            .width(160.0)
-            .selected_text(selected.map_or("Custom", |p| p.name))
-            .show_ui(ui, |ui| {
-                for preset in &PRESETS {
-                    let is = selected.is_some_and(|p| p.name == preset.name);
-                    if ui.selectable_label(is, preset.name).on_hover_text(preset.description).clicked() {
-                        preset.apply(params, gui);
-                    }
-                }
-            });
+        let factory: Vec<Factory> = PRESETS.iter().map(|p| Factory { name: p.name, description: p.description }).collect();
+        let selected = current(params).and_then(|c| PRESETS.iter().position(|p| p.name == c.name));
+        if let Some(preset) = presets.ui(ui, params, gui, &factory, selected).and_then(|i| PRESETS.get(i)) {
+            preset.apply(params, gui);
+        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let tempo = shared.tempo.load(Ordering::Relaxed);
             let playing = shared.playing.load(Ordering::Relaxed);
