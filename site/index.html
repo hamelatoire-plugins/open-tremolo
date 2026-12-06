@@ -160,6 +160,21 @@
             <h3>Linux <small>x86-64</small></h3>
             <ul class="files">
               <li>
+                <a data-asset-pattern="-linux-amd64\.deb$"
+                   href="https://github.com/hamelatoire-plugins/open-tremolo/releases/latest">
+                  <strong>Debian and Ubuntu</strong><span>.deb package, installs system-wide</span></a>
+              </li>
+              <li>
+                <a data-asset-pattern="-linux-x86_64\.rpm$"
+                   href="https://github.com/hamelatoire-plugins/open-tremolo/releases/latest">
+                  <strong>Fedora</strong><span>.rpm package, installs system-wide</span></a>
+              </li>
+              <li>
+                <a data-asset-pattern="-linux-x86_64\.pkg\.tar\.zst$"
+                   href="https://github.com/hamelatoire-plugins/open-tremolo/releases/latest">
+                  <strong>Arch</strong><span>.pkg.tar.zst package, installs system-wide</span></a>
+              </li>
+              <li>
                 <a data-asset="open-tremolo-plugins-linux.zip"
                    href="https://github.com/hamelatoire-plugins/open-tremolo/releases/latest/download/open-tremolo-plugins-linux.zip">
                   <strong>VST3 and CLAP</strong><span>open-tremolo-plugins-linux.zip</span></a>
@@ -173,8 +188,10 @@
 
         <div class="install">
           <h3>Installing the plugins</h3>
-          <p>On Windows and macOS, the installers put the plugins in the right folders for you. Otherwise,
-            unzip and copy the <code>.vst3</code> and <code>.clap</code> bundles into your plugin
+          <p>On Windows and macOS, the installers put the plugins in the right folders for you. On Linux,
+            the packages install them system-wide: <code>sudo apt install ./<em>file</em>.deb</code>,
+            <code>sudo dnf install ./<em>file</em>.rpm</code> or <code>sudo pacman -U ./<em>file</em>.pkg.tar.zst</code>.
+            Otherwise, unzip and copy the <code>.vst3</code> and <code>.clap</code> bundles into your plugin
             folders, then rescan plugins in your DAW. On macOS, the Audio Unit
             (<code>.component</code>) goes in <code>~/Library/Audio/Plug-Ins/Components</code>.</p>
           <table>
@@ -184,7 +201,7 @@
             <tbody>
               <tr><td>Windows</td><td><code>C:\Program Files\Common Files\VST3</code></td><td><code>C:\Program Files\Common Files\CLAP</code></td></tr>
               <tr><td>macOS</td><td><code>~/Library/Audio/Plug-Ins/VST3</code></td><td><code>~/Library/Audio/Plug-Ins/CLAP</code></td></tr>
-              <tr><td>Linux</td><td><code>~/.vst3</code></td><td><code>~/.clap</code></td></tr>
+              <tr><td>Linux</td><td><code>/usr/lib/vst3</code> (packages) or <code>~/.vst3</code> (zip)</td><td><code>/usr/lib/clap</code> (packages) or <code>~/.clap</code> (zip)</td></tr>
             </tbody>
           </table>
           <p>The macOS zips aren't signed, so macOS blocks them at first. After copying them,
